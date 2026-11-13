@@ -36,7 +36,12 @@ vfs::error_category() noexcept
         std::string
         message(int c) const override final
         {
-            return ztd::replace(reflection::enum_name(static_cast<vfs::error_code>(c)), "_", " ");
+            const auto error_name = reflection::enum_name(static_cast<vfs::error_code>(c));
+            if (!error_name)
+            {
+                return std::format("vfs::error_code: {}", c);
+            }
+            return ztd::replace(*error_name, "_", " ");
         }
     };
     static const category instance{};
