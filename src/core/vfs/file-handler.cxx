@@ -21,6 +21,8 @@
 
 #include <ztd/ztd.hxx>
 
+#include "natsort/natsort.hxx"
+
 #include "vfs/extractor.hxx"
 #include "vfs/file-handler.hxx"
 #include "vfs/file-provider.hxx"
@@ -28,7 +30,6 @@
 #include "vfs/image-handler.hxx"
 
 #include "logger.hxx"
-#include "natsort/natsort.hxx"
 
 void
 vfs::file_handler::refresh_opened() noexcept

@@ -24,11 +24,11 @@
 #include <string_view>
 #include <vector>
 
-#include <doctest/doctest.h>
-
 #include <ztd/ztd.hxx>
 
 #include "natsort/natsort.hxx"
+
+#include <doctest/doctest.h>
 
 template<typename T>
 void

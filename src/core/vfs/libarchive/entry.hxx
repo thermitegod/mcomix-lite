@@ -23,8 +23,9 @@
 
 #include <cstdint>
 
-#include <archive_entry.h>
 #include <linux/types.h>
+
+#include <archive_entry.h>
 
 namespace vfs::libarchive
 {
