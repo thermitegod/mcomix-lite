@@ -17,9 +17,7 @@
 
 #include <glaze/glaze.hpp>
 
-#include "bitflags/bitflags.hxx"
-
-// bit_flags
+#include "bitflags.hxx"
 
 namespace glz
 {
@@ -33,10 +31,10 @@ struct from<JSON, bit_flags<T>>
     static void
     op(bit_flags<T>& value, auto&&... args)
     {
-        using underlying_type = typename bit_flags<T>::underlying_type;
+        using underlying_type = bit_flags<T>::underlying_type;
         underlying_type raw{};
         parse<JSON>::template op<Opts>(raw, std::forward<decltype(args)>(args)...);
-        value = bit_flags<T>::create(raw);
+        value = bit_flags<T>(raw);
     }
 };
 

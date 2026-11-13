@@ -15,83 +15,104 @@
 
 #pragma once
 
-#include <concepts>
+#include <functional>
 #include <initializer_list>
 #include <type_traits>
 #include <utility>
 
-// Helper class for bitwise flag-like operations on scoped enums.
-//
-// This class provides a way to represent combinations of enum values without
-// directly overloading operators on the enum type itself. This approach
-// avoids ambiguity in the type system and allows the enum type to continue
-// representing a single value, while the BitFlags can hold a combination
-// of enum values.
-//
-// Example usage:
-//
-// enum class MyEnum { FlagA = 1 << 0, FlagB = 1 << 1, FlagC = 1 << 2 };
-//
-// BitFlags<MyEnum> flags = { MyEnum::FlagA, MyEnum::FlagC };
-// flags.Unset(MyEnum::FlagA);
-// if (flags.IsSet(MyEnum::FlagC)) {
-//   // ...
-// }
-//
-// flags |= MyEnum::FlagB;
-// BitFlags<MyEnum> new_flags = ~flags;
+#include <cstddef>
 
+// Type-safe bit-flag set for scoped enums.
+//
+// The enum keeps representing a single value; bit_flags<E> represents a
+// combination of them. No operators are overloaded on the enum itself.
+//
+// enum class Enum { A = 1 << 0, B = 1 << 1, C = 1 << 2 };
+//
+// bit_flags<Enum> f{Enum::A, Enum::B};
+// f |= Enum::C;
+// f.unset(Enum::B);
+// if (f.has_all(Enum::A | Enum::C)) { ... }
+// if (f.is_set(Enum::A)) { ... }
+//
 // https://voithos.io/articles/type-safe-enum-class-bit-flags/
 
 template<typename T>
-    requires std::is_enum_v<T>
+    requires std::is_scoped_enum_v<T>
 class bit_flags
 {
   public:
-    using underlying_type = std::underlying_type_t<T>;
+    using enum_type = T;
+    using underlying_type = std::underlying_type_t<enum_type>;
 
     constexpr bit_flags() noexcept = default;
 
-    constexpr explicit bit_flags(T v) noexcept : flags_{std::to_underlying(v)} {}
+    constexpr bit_flags(enum_type v) noexcept : flags_{std::to_underlying(v)} {}
+    constexpr bit_flags(underlying_type v) noexcept : flags_{v} {}
 
-    constexpr bit_flags(std::initializer_list<T> vs) noexcept : bit_flags()
+    constexpr bit_flags(std::initializer_list<enum_type> vs) noexcept
     {
-        for (T v : vs)
+        for (enum_type v : vs)
         {
-            flags_ |= std::to_underlying(v);
+            flags_ = static_cast<underlying_type>(flags_ | std::to_underlying(v));
         }
     }
 
-    static constexpr bit_flags
-    create(underlying_type raw_flags) noexcept
+    [[nodiscard]] constexpr bool
+    is_set(enum_type v) const noexcept
     {
-        return bit_flags(raw_flags);
-    }
-
-    template<typename... Args>
-        requires(sizeof...(Args) > 0 && (std::same_as<T, Args> && ...))
-    static constexpr bit_flags
-    create(Args... args) noexcept
-    {
-        return bit_flags{args...};
+        return has_all(v);
     }
 
     [[nodiscard]] constexpr bool
-    is_set(T v) const noexcept
+    has_all(bit_flags mask) const noexcept
     {
-        return (flags_ & std::to_underlying(v)) == std::to_underlying(v);
+        return (flags_ & mask.flags_) == mask.flags_;
     }
 
-    constexpr void
-    set(T v) noexcept
+    [[nodiscard]] constexpr bool
+    has_any(bit_flags mask) const noexcept
     {
-        flags_ |= std::to_underlying(v);
+        return (flags_ & mask.flags_) != 0;
     }
 
-    constexpr void
-    unset(T v) noexcept
+    [[nodiscard]] constexpr bool
+    any() const noexcept
     {
-        flags_ &= ~std::to_underlying(v);
+        return flags_ != 0;
+    }
+
+    [[nodiscard]] constexpr bool
+    none() const noexcept
+    {
+        return flags_ == 0;
+    }
+
+    constexpr bit_flags&
+    set(bit_flags mask) noexcept
+    {
+        flags_ = static_cast<underlying_type>(flags_ | mask.flags_);
+        return *this;
+    }
+
+    constexpr bit_flags&
+    set(bit_flags mask, bool on) noexcept
+    {
+        return on ? set(mask) : unset(mask);
+    }
+
+    constexpr bit_flags&
+    unset(bit_flags mask) noexcept
+    {
+        flags_ = static_cast<underlying_type>(flags_ & ~mask.flags_);
+        return *this;
+    }
+
+    constexpr bit_flags&
+    toggle(bit_flags mask) noexcept
+    {
+        flags_ = static_cast<underlying_type>(flags_ ^ mask.flags_);
+        return *this;
     }
 
     constexpr void
@@ -100,16 +121,10 @@ class bit_flags
         flags_ = 0;
     }
 
-    [[nodiscard]] constexpr explicit
-    operator bool() const noexcept
-    {
-        return flags_ != 0;
-    }
-
-    [[nodiscard]] constexpr T
+    [[nodiscard]] constexpr enum_type
     unwrap() const noexcept
     {
-        return static_cast<T>(flags_);
+        return static_cast<enum_type>(flags_);
     }
 
     [[nodiscard]] constexpr underlying_type
@@ -118,94 +133,63 @@ class bit_flags
         return flags_;
     }
 
-    friend constexpr bit_flags
-    operator|(bit_flags lhs, T rhs) noexcept
+    [[nodiscard]] constexpr explicit
+    operator bool() const noexcept
     {
-        return bit_flags(lhs.flags_ | std::to_underlying(rhs));
+        return any();
+    }
+
+    constexpr bit_flags&
+    operator|=(bit_flags rhs) noexcept
+    {
+        return set(rhs);
+    }
+
+    constexpr bit_flags&
+    operator&=(bit_flags rhs) noexcept
+    {
+        flags_ = static_cast<underlying_type>(flags_ & rhs.flags_);
+        return *this;
+    }
+
+    constexpr bit_flags&
+    operator^=(bit_flags rhs) noexcept
+    {
+        return toggle(rhs);
     }
 
     friend constexpr bit_flags
     operator|(bit_flags lhs, bit_flags rhs) noexcept
     {
-        return bit_flags(lhs.flags_ | rhs.flags_);
-    }
-
-    friend constexpr bit_flags
-    operator&(bit_flags lhs, T rhs) noexcept
-    {
-        return bit_flags(lhs.flags_ & std::to_underlying(rhs));
+        return lhs |= rhs;
     }
 
     friend constexpr bit_flags
     operator&(bit_flags lhs, bit_flags rhs) noexcept
     {
-        return bit_flags(lhs.flags_ & rhs.flags_);
-    }
-
-    friend constexpr bit_flags
-    operator^(bit_flags lhs, T rhs) noexcept
-    {
-        return bit_flags(lhs.flags_ ^ std::to_underlying(rhs));
+        return lhs &= rhs;
     }
 
     friend constexpr bit_flags
     operator^(bit_flags lhs, bit_flags rhs) noexcept
     {
-        return bit_flags(lhs.flags_ ^ rhs.flags_);
-    }
-
-    friend constexpr bit_flags&
-    operator|=(bit_flags& lhs, T rhs) noexcept
-    {
-        lhs.flags_ |= std::to_underlying(rhs);
-        return lhs;
-    }
-
-    friend constexpr bit_flags&
-    operator|=(bit_flags& lhs, bit_flags rhs) noexcept
-    {
-        lhs.flags_ |= rhs.flags_;
-        return lhs;
-    }
-
-    friend constexpr bit_flags&
-    operator&=(bit_flags& lhs, T rhs) noexcept
-    {
-        lhs.flags_ &= std::to_underlying(rhs);
-        return lhs;
-    }
-
-    friend constexpr bit_flags&
-    operator&=(bit_flags& lhs, bit_flags rhs) noexcept
-    {
-        lhs.flags_ &= rhs.flags_;
-        return lhs;
-    }
-
-    friend constexpr bit_flags&
-    operator^=(bit_flags& lhs, T rhs) noexcept
-    {
-        lhs.flags_ ^= std::to_underlying(rhs);
-        return lhs;
-    }
-
-    friend constexpr bit_flags&
-    operator^=(bit_flags& lhs, bit_flags rhs) noexcept
-    {
-        lhs.flags_ ^= rhs.flags_;
-        return lhs;
+        return lhs ^= rhs;
     }
 
     friend constexpr bit_flags
-    operator~(const bit_flags& bf) noexcept
-    {
-        return bit_flags(~bf.flags_);
-    }
+    operator~(bit_flags bf) noexcept = delete ("help: use unset() or toggle()");
 
     friend constexpr bool operator==(const bit_flags&, const bit_flags&) = default;
 
   private:
-    constexpr explicit bit_flags(underlying_type flags) noexcept : flags_(flags) {}
-
     underlying_type flags_{0};
+};
+
+template<typename T> struct std::hash<bit_flags<T>>
+{
+    [[nodiscard]] constexpr std::size_t
+    operator()(bit_flags<T> f) const noexcept
+    {
+        return std::hash<typename bit_flags<T>::underlying_type>{}(f.data());
+    }
 };

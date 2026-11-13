@@ -19,18 +19,59 @@
 
 #include <doctest/doctest.h>
 
-#include "settings/extra/glaze.hxx"
-
 #include "bitflags/bitflags.hxx"
+#include "bitflags/glaze.hxx"
 
-enum class b_flags_1 : std::uint32_t
+enum class u8_flags : std::uint8_t
 {
     flag1 = 1 << 0,
     flag2 = 1 << 1,
     flag3 = 1 << 2,
 };
 
-enum class b_flags_2 : std::int32_t
+enum class i8_flags : std::int8_t
+{
+    flag1 = 1 << 0,
+    flag2 = 1 << 1,
+    flag3 = 1 << 2,
+};
+
+enum class u16_flags : std::uint16_t
+{
+    flag1 = 1 << 0,
+    flag2 = 1 << 1,
+    flag3 = 1 << 2,
+};
+
+enum class i16_flags : std::int16_t
+{
+    flag1 = 1 << 0,
+    flag2 = 1 << 1,
+    flag3 = 1 << 2,
+};
+
+enum class u32_flags : std::uint32_t
+{
+    flag1 = 1 << 0,
+    flag2 = 1 << 1,
+    flag3 = 1 << 2,
+};
+
+enum class i32_flags : std::int32_t
+{
+    flag1 = 1 << 0,
+    flag2 = 1 << 1,
+    flag3 = 1 << 2,
+};
+
+enum class u64_flags : std::uint64_t
+{
+    flag1 = 1 << 0,
+    flag2 = 1 << 1,
+    flag3 = 1 << 2,
+};
+
+enum class i64_flags : std::int64_t
 {
     flag1 = 1 << 0,
     flag2 = 1 << 1,
@@ -39,143 +80,169 @@ enum class b_flags_2 : std::int32_t
 
 TEST_SUITE("bit_flags tests")
 {
-    TEST_CASE_TEMPLATE("bit_flags", T, b_flags_1, b_flags_2)
+    TEST_CASE_TEMPLATE("bit_flags",
+                       TestType,
+                       u8_flags,
+                       i8_flags,
+                       u16_flags,
+                       i16_flags,
+                       u32_flags,
+                       i32_flags,
+                       u64_flags,
+                       i64_flags)
     {
-        using flags_t = bit_flags<T>;
+        static_assert(std::is_enum_v<TestType>);
+
+        using flags_t = bit_flags<TestType>;
+        // using underlying_type = std::underlying_type_t<TestType>;
 
         SUBCASE("constructor")
         {
             {
                 flags_t f1{};
-                CHECK_FALSE(static_cast<bool>(f1));
+                CHECK_FALSE(f1);
                 CHECK(f1.data() == 0);
             }
 
             {
-                flags_t f1{T::flag1};
-                CHECK(static_cast<bool>(f1));
-                CHECK(f1.is_set(T::flag1));
-                CHECK_FALSE(f1.is_set(T::flag2));
+                flags_t f1{TestType::flag1};
+                CHECK(f1);
+                CHECK(f1.is_set(TestType::flag1));
+                CHECK_FALSE(f1.is_set(TestType::flag2));
             }
 
             {
-                flags_t f1{T::flag1, T::flag3};
-                CHECK(f1.is_set(T::flag1));
-                CHECK_FALSE(f1.is_set(T::flag2));
-                CHECK(f1.is_set(T::flag3));
+                flags_t f1{TestType::flag1, TestType::flag3};
+                CHECK(f1.is_set(TestType::flag1));
+                CHECK_FALSE(f1.is_set(TestType::flag2));
+                CHECK(f1.is_set(TestType::flag3));
             }
         }
 
         SUBCASE("create")
         {
-            auto f1 = flags_t::create(T::flag1, T::flag2);
-            CHECK(f1.is_set(T::flag1));
-            CHECK(f1.is_set(T::flag2));
-            CHECK_FALSE(f1.is_set(T::flag3));
+            auto f1 = flags_t{TestType::flag1, TestType::flag2};
+            CHECK(f1.is_set(TestType::flag1));
+            CHECK(f1.is_set(TestType::flag2));
+            CHECK_FALSE(f1.is_set(TestType::flag3));
 
-            auto f2 = flags_t::create(std::to_underlying(T::flag2) | std::to_underlying(T::flag3));
-            CHECK_FALSE(f2.is_set(T::flag1));
-            CHECK(f2.is_set(T::flag2));
-            CHECK(f2.is_set(T::flag3));
+            auto f2 =
+                flags_t{std::to_underlying(TestType::flag2) | std::to_underlying(TestType::flag3)};
+            CHECK_FALSE(f2.is_set(TestType::flag1));
+            CHECK(f2.is_set(TestType::flag2));
+            CHECK(f2.is_set(TestType::flag3));
         }
 
         SUBCASE("set, unset, clear")
         {
             flags_t f1{};
 
-            f1.set(T::flag1);
-            CHECK(f1.is_set(T::flag1));
+            f1.set(TestType::flag1);
+            CHECK(f1.is_set(TestType::flag1));
 
-            f1.set(T::flag2);
-            CHECK(f1.is_set(T::flag1));
-            CHECK(f1.is_set(T::flag2));
+            f1.set(TestType::flag2);
+            CHECK(f1.is_set(TestType::flag1));
+            CHECK(f1.is_set(TestType::flag2));
 
-            f1.unset(T::flag1);
-            CHECK_FALSE(f1.is_set(T::flag1));
-            CHECK(f1.is_set(T::flag2));
+            f1.unset(TestType::flag1);
+            CHECK_FALSE(f1.is_set(TestType::flag1));
+            CHECK(f1.is_set(TestType::flag2));
 
             f1.clear();
-            CHECK_FALSE(static_cast<bool>(f1));
+            CHECK_FALSE(f1);
+            CHECK(f1.data() == 0);
+        }
+
+        SUBCASE("set, unset, chained")
+        {
+            flags_t f1{};
+
+            f1.set(TestType::flag1).set(TestType::flag2).set(TestType::flag3);
+            CHECK(f1.is_set(TestType::flag1));
+            CHECK(f1.is_set(TestType::flag2));
+            CHECK(f1.is_set(TestType::flag3));
+
+            f1.unset(TestType::flag1).unset(TestType::flag2).unset(TestType::flag3);
+            CHECK_FALSE(f1.is_set(TestType::flag1));
+            CHECK_FALSE(f1.is_set(TestType::flag2));
+            CHECK_FALSE(f1.is_set(TestType::flag3));
+
+            CHECK_FALSE(f1);
             CHECK(f1.data() == 0);
         }
 
         SUBCASE("operators")
         {
-            flags_t f1{T::flag1};
-            flags_t f2{T::flag2};
+            flags_t f1{TestType::flag1};
+            flags_t f2{TestType::flag2};
 
             // OR
             auto r1 = f1 | f2;
-            CHECK(r1.is_set(T::flag1));
-            CHECK(r1.is_set(T::flag2));
+            CHECK(r1.is_set(TestType::flag1));
+            CHECK(r1.is_set(TestType::flag2));
 
-            auto r2 = f1 | T::flag3;
-            CHECK(r2.is_set(T::flag1));
-            CHECK(r2.is_set(T::flag3));
+            auto r2 = f1 | TestType::flag3;
+            CHECK(r2.is_set(TestType::flag1));
+            CHECK(r2.is_set(TestType::flag3));
 
             // AND
             auto r3 = r1 & f1;
-            CHECK(r3.is_set(T::flag1));
-            CHECK_FALSE(r3.is_set(T::flag2));
+            CHECK(r3.is_set(TestType::flag1));
+            CHECK_FALSE(r3.is_set(TestType::flag2));
 
             // XOR
             auto r4 = r1 ^ f1;
-            CHECK_FALSE(r4.is_set(T::flag1));
-            CHECK(r4.is_set(T::flag2));
+            CHECK_FALSE(r4.is_set(TestType::flag1));
+            CHECK(r4.is_set(TestType::flag2));
         }
 
         SUBCASE("compound assignment operators")
         {
-            flags_t f1{T::flag1};
+            flags_t f1{TestType::flag1};
 
             // OR
-            f1 |= T::flag2;
-            CHECK(f1.is_set(T::flag1));
-            CHECK(f1.is_set(T::flag2));
+            f1 |= TestType::flag2;
+            CHECK(f1.is_set(TestType::flag1));
+            CHECK(f1.is_set(TestType::flag2));
 
             // AND
-            f1 &= T::flag1;
-            CHECK(f1.is_set(T::flag1));
-            CHECK_FALSE(f1.is_set(T::flag2));
+            f1 &= TestType::flag1;
+            CHECK(f1.is_set(TestType::flag1));
+            CHECK_FALSE(f1.is_set(TestType::flag2));
 
             // XOR
-            f1 ^= T::flag1;
-            CHECK_FALSE(f1.is_set(T::flag1));
+            f1 ^= TestType::flag1;
+            CHECK_FALSE(f1.is_set(TestType::flag1));
         }
 
         SUBCASE("comparison operators")
         {
-            flags_t f1{T::flag1, T::flag2};
-            flags_t f2{T::flag1, T::flag2};
-            flags_t f3{T::flag3};
+            flags_t f1{TestType::flag1, TestType::flag2};
+            flags_t f2{TestType::flag1, TestType::flag2};
+            flags_t f3{TestType::flag3};
 
             CHECK(f1 == f2);
             CHECK(f1 != f3);
-
-            flags_t invert = ~f1;
-            CHECK_FALSE(invert.is_set(T::flag1));
-            CHECK_FALSE(invert.is_set(T::flag2));
-            CHECK(invert.is_set(T::flag3));
         }
 
         SUBCASE("switch compile test")
         {
-            flags_t f1{T::flag1, T::flag3};
+            flags_t f1{TestType::flag1, TestType::flag3};
 
             switch (f1.unwrap())
             {
-                case T::flag1:
+                case TestType::flag1:
                     break;
-                case T::flag2:
+                case TestType::flag2:
                     break;
-                case T::flag3:
+                case TestType::flag3:
                     break;
             }
         }
 
         SUBCASE("glaze")
         {
-            auto original = flags_t::create(T::flag1, T::flag3);
+            auto original = flags_t{TestType::flag1, TestType::flag3};
 
             std::string buffer{};
             auto write_ctx = glz::write_json(original, buffer);
@@ -186,9 +253,9 @@ TEST_SUITE("bit_flags tests")
             CHECK_FALSE(read_ctx);
 
             CHECK(parsed == original);
-            CHECK(parsed.is_set(T::flag1));
-            CHECK_FALSE(parsed.is_set(T::flag2));
-            CHECK(parsed.is_set(T::flag3));
+            CHECK(parsed.is_set(TestType::flag1));
+            CHECK_FALSE(parsed.is_set(TestType::flag2));
+            CHECK(parsed.is_set(TestType::flag3));
         }
     }
 }

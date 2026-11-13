@@ -24,6 +24,7 @@
 #include "settings/config.hxx"
 #include "settings/settings.hxx"
 
+#include "bitflags/glaze.hxx"
 #include "logger.hxx"
 
 config::manager::manager(const std::shared_ptr<config::settings>& settings) : settings_(settings)
