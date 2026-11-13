@@ -17,7 +17,7 @@
 
 #include <glaze/glaze.hpp>
 
-#include "property/property.hxx"
+#include "property.hxx"
 
 // property
 
