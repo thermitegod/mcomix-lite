@@ -1571,7 +1571,7 @@ gui::main_window::on_trash_current_file() noexcept
             if (response == 1)
             { // Confirm Button
                 on_trash_or_move_load_next_file();
-                auto trash_result = vfs::trash_can::trash(current_file);
+                auto trash_result = vfs::trash(current_file);
                 if (!trash_result)
                 {
                     auto alert = Gtk::AlertDialog::create("Failed To Trash File!");

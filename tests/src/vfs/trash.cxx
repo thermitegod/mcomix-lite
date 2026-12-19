@@ -66,13 +66,13 @@ TEST_SUITE("vfs::trash")
             vfs::trashinfo info{.path = "/home/user/file.txt",
                                 .time = std::chrono::system_clock::now()};
 
-            vfs::trashinfo_write(path, info);
+            auto _ = vfs::trashinfo_write(path, info);
 
             auto result = vfs::trashinfo_read(path);
 
             REQUIRE(result.has_value());
             CHECK(result->path == info.path);
-            CHECK(result->time == info.time);
+            CHECK(result->time == std::chrono::floor<std::chrono::seconds>(info.time));
         }
 
         SUBCASE("file extension wrong")
