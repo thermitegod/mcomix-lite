@@ -67,6 +67,7 @@ vfs_sources = files(
   'vfs/user-dirs.cxx',
 
   'vfs/utils/utils.cxx',
+  'vfs/utils/wrappers.cxx',
 
   'vfs/libarchive/entry.cxx',
   'vfs/libarchive/reader.cxx',
